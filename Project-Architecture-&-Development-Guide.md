@@ -1,5 +1,3 @@
-# **Project Architecture & Development Guide**
-
 ## **Package Managers**
 
 ### **Frontend**
