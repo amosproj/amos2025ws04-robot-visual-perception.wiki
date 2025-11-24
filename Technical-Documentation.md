@@ -1,6 +1,6 @@
 # Technical Design Documentation
 
-## 1. System Architecture Overview
+## 1. Architecture
 
 ## 2. Drawing Detection Overlays
 
