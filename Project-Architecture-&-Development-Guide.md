@@ -1,3 +1,5 @@
+# This page explains build/deploy, package managers, CI, Docker images, and service wiring.
+
 ## **Package Managers**
 
 ### **Frontend**
