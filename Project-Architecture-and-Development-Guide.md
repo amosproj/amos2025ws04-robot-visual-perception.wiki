@@ -1,5 +1,4 @@
-# This page explains build/deploy, package managers, CI, Docker images, and service wiring.
-
+# This page explains build and deployment, package managers, CI, Docker images, and service wiring for the Robot Visual Perception project.
 ---
 
 ## Overview
