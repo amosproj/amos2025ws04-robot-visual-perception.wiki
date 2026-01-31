@@ -141,29 +141,14 @@ Triggers: push and pull requests on `main`.
 * Image: `robot-analyzer:latest`
 * FastAPI on **8001**
 * Connects to the Streamer via `STREAMER_OFFER_URL`
-
-### **Analyzer Variants**
-
-* Dockerfile.analyzer.cuda → CUDA-enabled
-* Dockerfile.analyzer.rocm → ROCm-enabled
-
-### **Useful Commands**
-
-* `make docker-build`
-* `make docker-run-webcam`
-* `make docker-run-analyzer`
-* `make docker-run-frontend`
-* `make docker-clean`
-
 ---
 
 ## **Service Architecture**
 
-### **Webcam Service (8000)**
+### **Streamer Service (8000)**
 
 * Accepts WebRTC offers from the frontend
 * Streams raw camera frames
-* Uses STUN from `config.STUN_SERVER`
 
 ### **Analyzer Service (8001)**
 
@@ -217,27 +202,6 @@ make run-analyzer-local
 ```sh
 make run-frontend-local
 ```
-
----
-
-## **Docker Local Run**
-
-```sh
-make docker-compose-up
-```
-
-Ports:
-
-* Frontend: **8080 → 80**
-* Webcam: **8000**
-* Analyzer: **8001**
-
-Analyzer configuration in compose:
-
-```
-STREAMER_OFFER_URL=http://streamer:8000/offer
-```
-
 ---
 
 ## **Deployment Notes**
