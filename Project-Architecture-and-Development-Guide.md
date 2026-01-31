@@ -1,5 +1,20 @@
 # This page explains build/deploy, package managers, CI, Docker images, and service wiring.
 
+---
+
+## Overview
+
+The system consists of three main components:
+
+- **Frontend** (Vite + React)
+- **Streamer service** (camera capture + WebRTC streaming)
+- **Analyzer service** (inference, metadata generation)
+
+The frontend connects **only to the Analyzer**.  
+The Analyzer establishes its own WebRTC connection to the Streamer.
+
+---
+
 ## **Package Managers**
 
 ### **Frontend**
@@ -16,8 +31,8 @@
 * **Python 3.11 with uv**
 
   * `uv python install 3.11`
-  * `uv venv`
-  * `uv pip install -r requirements*.txt`
+  * `uv sync --extra dev --extra inference --extra onnx-tools --extra onnx-cpu`
+
 * Used for: fast Python env creation and reproducible builds (same as CI)
 
 ---
@@ -40,19 +55,23 @@ CI workflows also call these same targets.
   * `make lint-frontend`
   * `make lint-backend`
   * `make lint-licensing`
+  * `make format`
+  * `make format-check`
 * **Test**
 
   * `make test`
+  * `make test-frontend`
+  * `make test-backend`
 * **Local Runs**
 
-  * `make run-frontend-local`
-  * `make run-webcam-local`
+  * `make run-streamer-local`
   * `make run-analyzer-local`
+  * `make run-frontend-local`
 * **Docker**
 
   * `make docker-build[-frontend|-backend]`
-  * `make docker-run-*`
-  * `make docker-clean`
+  * `make docker-compose-up`
+  * `make docker-compose-down`
 
 Run `make help` to see all targets.
 
@@ -77,14 +96,14 @@ Triggers: push and pull requests on `main`.
 * Backend: import check
 
   ```bash
-  uv run python -c "import webcam.main"
+  uv run python -c "import streamer.main"
   uv run python -c "import analyzer.main"
   ```
 
 #### **Test**
 
-* Frontend: `npm test`
-* Backend: `pytest`
+* Frontend: `make test-frontend`
+* Backend: `make test-backend`
 
 #### **Package**
 
@@ -93,10 +112,12 @@ Triggers: push and pull requests on `main`.
   * `make docker-build-frontend`
   * `make docker-build-backend`
 
-#### **Caching**
+#### **Docker Compose Test**
 
-* npm cache keyed by `package-lock.json`
-* Python installed fresh with uv (fast)
+* Builds all images
+* Boots the full stack
+* Hits /health endpoints
+* Verifies Analyzer → Streamer connectivity
 
 ---
 
@@ -108,18 +129,23 @@ Triggers: push and pull requests on `main`.
 * Image: `robot-frontend:latest`
 * Serves static build on **port 80**
 
-### **Webcam Service**
+### **Streamer Service**
 
-* Build: `src/backend/Dockerfile.webcam`
-* Image: `robot-webcam:latest`
+* Dockerfile: `Dockerfile.streamer`
+* Image: `robot-streamer:latest`
 * FastAPI on **8000**
 
 ### **Analyzer Service**
 
-* Build: `src/backend/Dockerfile.analyzer`
+* Dockerfile: `Dockerfile.analyzer`
 * Image: `robot-analyzer:latest`
 * FastAPI on **8001**
-* Needs: `WEBCAM_OFFER_URL` pointing to the webcam service
+* Connects to the Streamer via `STREAMER_OFFER_URL`
+
+### **Analyzer Variants**
+
+* Dockerfile.analyzer.cuda → CUDA-enabled
+* Dockerfile.analyzer.rocm → ROCm-enabled
 
 ### **Useful Commands**
 
@@ -137,22 +163,19 @@ Triggers: push and pull requests on `main`.
 
 * Accepts WebRTC offers from the frontend
 * Streams raw camera frames
-* Uses STUN from `config.STUN_SERVER` (Google STUN by default)
+* Uses STUN from `config.STUN_SERVER`
 
 ### **Analyzer Service (8001)**
 
 * Accepts WebRTC offers from the frontend
 * Creates its own WebRTC session to webcam:
-
-  * `WEBCAM_OFFER_URL` (default: `http://localhost:8000/offer`)
+  * STREAMER_OFFER_URL=http://localhost:8000/offer
 * Runs detection + overlay
 * Has metadata data channel (placeholder)
 
 ### **Frontend**
 
 * Uses `VITE_BACKEND_URL` → analyzer `/offer`
-* Uses `useWebRTCPlayer` for fast connection setup
-
 ---
 
 ## **Local Development**
@@ -177,10 +200,10 @@ make test
 
 ### **Run Services (3 terminals)**
 
-**Webcam**
+**Streamer**
 
 ```sh
-make run-webcam-local
+make run-streamer-webcam
 ```
 
 **Analyzer**
@@ -192,7 +215,7 @@ make run-analyzer-local
 **Frontend**
 
 ```sh
-VITE_BACKEND_URL=http://localhost:8001 make run-frontend-local
+make run-frontend-local
 ```
 
 ---
@@ -200,10 +223,7 @@ VITE_BACKEND_URL=http://localhost:8001 make run-frontend-local
 ## **Docker Local Run**
 
 ```sh
-make docker-build
-make docker-run-webcam
-make docker-run-analyzer
-make docker-run-frontend
+make docker-compose-up
 ```
 
 Ports:
@@ -212,10 +232,10 @@ Ports:
 * Webcam: **8000**
 * Analyzer: **8001**
 
-Analyzer uses:
+Analyzer configuration in compose:
 
 ```
-WEBCAM_OFFER_URL=http://host.docker.internal:8000/offer
+STREAMER_OFFER_URL=http://streamer:8000/offer
 ```
 
 ---
@@ -224,12 +244,12 @@ WEBCAM_OFFER_URL=http://host.docker.internal:8000/offer
 
 ### **Hardware**
 
-* If using Torch/ONNX with GPU: install correct CUDA/ROCm drivers.
+* For Torch or ONNX GPU inference, install matching CUDA or ROCm drivers
 
 ### **Environment Variables**
 
 * `VITE_BACKEND_URL`
-* `WEBCAM_OFFER_URL`
+* `STREAMER_OFFER_URL`
 * `DETECTOR_BACKEND`
 * `TORCH_DEVICE`
 * `ONNX_PROVIDERS`
