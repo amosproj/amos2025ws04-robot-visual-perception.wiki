@@ -17,36 +17,31 @@ The header bar at the top of the screen provides quick access to connection stat
 
 -   **Panel Toggle**: A filter icon button on the left allows you to show or hide the Control Panel sidebar.
 -   **Language Selector**: A dropdown menu to switch the application language.
--   **Connection Status**:
-    -   **Video Icon**: Indicates the status of the raw video stream connection.
-        -   *Green*: Connected.
-        -   *Gray/Slash*: Disconnected.
+-   **Application Title**: Displays the name of the application in the center.
+-   **Connection Controls**:
+    -   **Video Connection**: An icon button (Video/VideoOff) to connect or disconnect the raw video stream.
+        -   *Gray*: Disconnected.
         -   *Yellow*: Connecting.
-        -   Clicking this button toggles the video connection.
-    -   **Activity Icon (Pulse)**: Indicates the status of the Analyzer service (metadata/detections).
+        -   *Green*: Connected.
+    -   **Analyzer Connection**: An activity pulse icon to connect or disconnect the analyzer service (metadata).
         -   *Green*: Connected.
         -   *Gray*: Disconnected.
-        -   Clicking this button toggles the analyzer connection.
--   **Theme Toggle**: Switches between Light and Dark mode (if available).
+-   **Theme Toggle**: Switches between Light and Dark mode.
 
 ---
 
 ## 2. Main View (Video Player)
 
-The central area displays the camera feed.
+The central area displays the live camera feed.
 
 ### Player Controls
 Hovering over the video reveals the player controls at the bottom:
--   **Play/Pause**: Toggles the video playback. Pause allows you to inspect specific frames.
+-   **Play/Pause**: Toggles the video playback. Pausing allows you to inspect specific frames and clears the overlay to prevent clutter.
 -   **Fullscreen**: Expands the video to fill the entire screen.
 
 ### Zoom Controls
 You can zoom in/out of the video feed to inspect details:
 -   **Mouse Wheel**: Hold `Ctrl` (or `Meta` on Mac) and scroll to zoom in/out.
--   **Keyboard Shortcuts**:
-    -   `Ctrl` + `+` or `=`: Zoom In
-    -   `Ctrl` + `-` or `_`: Zoom Out
-    -   `0`: Reset Zoom to 100%
 
 ### Interactive Overlay
 When the Analyzer is connected, bounding boxes appear around detected objects.
@@ -56,29 +51,34 @@ When the Analyzer is connected, bounding boxes appear around detected objects.
 
 ## 3. Control Panel (Left Sidebar)
 
-The semi-transparent sidebar on the left organizes tools into tabs.
+The sidebar on the left organizes tools and information.
 
-### Object Filter Tab
+### Connection & Actions
+Located at the top of the panel.
+-   **Connection Buttons**: Mirrors the header controls for Video and Analyzer connections.
+-   **Clear Overlay**: Quickly clears all current selections and overlays.
+
+### Object Filter
 Allows you to filter which detected objects are shown on the overlay.
 -   **Confidence Threshold**: A slider to set the minimum confidence level (0% - 100%). Detections below this confidence are hidden.
 -   **Action Buttons**:
-    -   **Select All**: fast-selects all currently detected classes.
-    -   **Clear All**: deselects all classes.
--   **Class List**: A dynamic list of detected object classes (e.g., "person", "car", "cup").
+    -   **Select All**: Selects all currently detected classes.
+    -   **Clear All**: Deselects all classes.
+-   **Class List**: A dynamic list of detected object classes.
     -   Each item shows the class name and the count of detections in the current frame.
     -   Check/Uncheck a class to show/hide its bounding boxes.
+-   **Ordering**: New classes appear at the top of the list.
 
-### Stream Info Tab
+### Stream Info
 Displays technical statistics about the video stream and connection health.
--   **Status Overview**: Shows current Video State, Latency (ms), Analyzer FPS, and Overlay FPS.
--   **Video Resolution**: Current dimensions of the video stream.
+-   **Resolution**: Current dimensions of the video stream (e.g., 640 x 480).
 -   **Network Quality**:
-    -   **Packet Loss**: Percentage of data lost (color-coded: Green=Good, Red=Bad).
-    -   **Jitter**: variance in packet arrival time.
-    -   **Bitrate**: Current data transfer rate.
+    -   **Packet Loss**: Percentage of data lost.
+    -   **Jitter**: Variance in packet arrival time (ms).
+    -   **Bitrate**: Current data transfer rate (Mbps).
 -   **Video Quality**: Counts of frames received and decoded.
 
-### Detections Tab
-(Visible only when detections are present)
--   Shows a detailed list of all objects currently detected in the frame.
--   **Group By Type**: Toggle to group identical objects (e.g., "3 Persons") or list them individually.
+### Detections List
+(Visible only when detections are present and Analyzer is connected)
+-   **Group By Type / Show Details**: A toggle button to switch between a grouped view (e.g., "3 Persons") or a detailed list of every individual object.
+-   **Content**: Lists detected objects with their specific details.
