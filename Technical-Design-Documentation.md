@@ -1,4 +1,4 @@
-# Technical Documentation
+# Technical/Design Documentation
 
 This document breaks down the technical implementation of OptiBot's real-time object detection pipeline. It explains how we stream video via WebRTC, process frames with YOLO and MiDaS, and wire everything together.
 
