@@ -34,7 +34,7 @@ Both models are initialized once at startup.
 ## 3. Orchestrator service: Managing und connecting services
 This is the first service one should start and one needs only one instance of it. The analyzer and streamer services know its address and port and register themselves to it (and unregister in case of a shutdown), so that the orchestrator service is able to keep an active list of both of them. A frontend service can connect with the orchestrator via WebSocket to get the list of streamers so that the user can switch between them effortlessly. During the startup, the frontend sends an `/assign` request to the orchestrator, which then chooses the first available analyzer service from its list and returns both the streamer service and analyzer service URLs, so that the frontend can connect to both the analyzer and streamer service to get the correct data streams. The frontend uses the `/assign` operation again during the switch, but before that it does an `/unassign` operation, so that the analyzer can be "freed" from the streamer service and be reused later for the same or for a different frontend instance.  
 
-## 3. Streamer service: Capturing and streaming
+## 4. Streamer service: Capturing and streaming
 
 The streamer service provides the source for all kinds of video feet and there are to variants:
 - `streamer-webcam`, which captures the first available webcam on the system
@@ -46,34 +46,35 @@ For that we use an async background loop to continuously read frames. The camera
 
 See [`src/backend/streamer/`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/backend/streamer/) for implementation.
 
-## 4. Analyzer service: Receiving and processing
+## 5. Analyzer service: Receiving and processing
 
-The analyzer acts as a middleware, connecting to the webcam as a client while serving the browser as a server. This role allows it to intercept the video stream for processing.
+An analyzer service is another consumer of one streamer service at a time and forwards its results to a frontend instance. This allows us to keep the advantage of WebRTC delivering fast raw video streams to multiple clients simultaniously while sending the resulting metadata also quite fast via WebSocket to the frontend.
 
-The analyzer establishes a WebRTC connection to the webcam service to receive raw frames. It then wraps this incoming stream with AI processing (YOLO detection and MiDaS depth estimation), renders the overlays, and streams the annotated frames to the browser through a separate WebRTC connection.
+At startup, the analyzer also registers to the orchestrator so that it can be assigned later to a certain streamer component and frontend component by the orchestrator, if one frontend performs the mentioned `/assign` operation. The analyzer establishes a WebRTC connection to the webcam service to receive raw frames. It then wraps this incoming stream with AI processing (YOLO detection and MiDaS depth estimation), renders the overlays, and streams the metadata containing bounding boxes, confidence scores, class labels and depths via WebSocket.
+It remains idle while unassigned and waits for the configuration from the orchestrator, altough the models are still loaded so that it can start immediatly without needing a warmup.
 
 See [`src/backend/analyzer/`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/backend/analyzer/) for implementation.
 
-## 5. Drawing detection overlays
+## 6. Drawing detection overlays
 
 Once the analyzer runs object detection and depth estimation, it renders the results directly onto video frames before streaming to the browser. The implementation uses OpenCV's drawing functions. For each detection, `draw_detections()` draws a green rectangle using `cv2.rectangle()` and adds a label with format `"{class_id}:{confidence:.2f} {distance:.1f}m"` using `cv2.putText()`.
 
-Source code [`src/backend/common/utils/geometry.py`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/backend/common/utils/geometry.py#L104-L147).
+Source code [`src/backend/common/utils/depth.py`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/backend/common/utils/depth.py).
 
-## 6. Frame transformation pipeline
+## 7. Frame transformation pipeline
 
-As frames flow through the three services, they undergo several transformations to match the requirements of different libraries and protocols.
+As frames flow through the services, they undergo several transformations to match the requirements of different libraries and protocols.
 
-The **webcam service** captures raw frames from the camera, flips them for a mirror effect, and converts them to the color format expected by WebRTC. The frames are then encoded and streamed to the analyzer service.
+The **streamer service** captures raw frames from the camera or a video file, flips them for a mirror effect if necessary, and converts them to the color format expected by WebRTC. The frames are then encoded and streamed to the analyzer service.
 
 The **analyzer service** receives the stream, converts frames to the format expected by the AI models, runs object detection and depth estimation, draws overlays on the frames, and streams the annotated video to the browser.
 
 The **frontend** receives the encoded stream, decodes it, and renders it in a standard video element.
 
-The main transformations are color space conversions to match different library expectations, format conversions between video and array representations, and video encoding for efficient network transmission. See [`src/backend/webcam/tracks.py`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/backend/webcam/tracks.py) and [`src/backend/analyzer/tracks.py`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/backend/analyzer/tracks.py).
+The main transformations are color space conversions to match different library expectations, format conversions between video and array representations, and video encoding for efficient network transmission. See [`src/backend/streamer/tracks.py`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/backend/streamer/tracks.py) and [`src/backend/analyzer/manager.py`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/backend/analyzer/manager.py).
 
-## 7. Frontend: Displaying the stream
+## 8. Frontend: Displaying the stream
 
-The pipeline ends with the frontend displaying the annotated video stream. The browser establishes a WebRTC connection to receive the video stream from the analyzer. It negotiates the connection by exchanging session details with the server, then receives the video track and displays it in a standard HTML `<video>` element.
+The pipeline ends with the frontend displaying the annotated video stream. The browser establishes a WebRTC connection to receive the video stream from the analyzer. It negotiates the connection by exchanging session details with the server, then receives the video track and displays it in a standard HTML `<video>` element. It gets the needed analyzer URL from the orchestrator service by performing an `/assign` request for a given streamer URL, while the streamer URL list is constantly being updated through the open WebSocket connection with the orchestrator.
 
-See [`src/frontend/src/hooks/useWebRTCPlayer.ts`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/frontend/src/hooks/useWebRTCPlayer.ts) and [`WebRTCStreamPlayer.tsx`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/frontend/src/components/WebRTCStreamPlayer.tsx).
+See [`src/frontend/src/hooks/useWebRTCPlayer.ts`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/frontend/src/hooks/useWebRTCPlayer.ts), [`src/frontend/src/hooks/useOrchestrator.ts`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/frontend/src/hooks/useOrchestrator.ts) and [`VideoPlayer.tsx`](https://github.com/amosproj/amos2025ws04-robot-visual-perception/blob/main/src/frontend/src/components/VideoPlayer.tsx).
